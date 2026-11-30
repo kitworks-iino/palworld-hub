@@ -12,7 +12,7 @@ async function isolateExternalRequests(page,buildId="25247047"){
   await page.route("https://api.steamcmd.net/**",route=>route.fulfill({
     status:200,
     contentType:"application/json",
-    body:JSON.stringify({status:"success",data:{"2394010":{depots:{branches:{public:{buildid:buildId}}}}}})
+    body:JSON.stringify({status:"success",data:{"2394010":{depots:{branches:{public:{buildid:buildId}}}},"1623730":{depots:{branches:{public:{buildid:"25246127"}}}}}})
   }));
 }
 
@@ -57,6 +57,7 @@ test("01 desktop Chromium first load shows the verified current version and play
   await expect(page.locator("#dataStatus")).toHaveText("Build一致・配合データ照合済み");
   await expect(page.locator("#versionStatus")).toHaveText("現行版データを照合済み");
   await expect(page.locator("#gameVersion")).toHaveText("Palworld v1.0.5.102999");
+  await expect(page.locator("#buildFreshness")).toContainText("クライアントBuild 25246127");
 });
 
 test("01b all 288 Pal icons decode from local same-origin assets",async({page})=>{
@@ -743,4 +744,28 @@ test("29 replacing the current compatibility manifest fails closed and supports 
   await page.locator("#dataStatus").click();
   await expectReady(page);
   await expect(page.locator("#gameVersion")).toHaveText("Palworld v1.0.5.102999");
+});
+
+test("30 a client-only public update removes the current-build status",async({page})=>{
+  await page.unroute("https://api.steamcmd.net/**");
+  await page.route("https://api.steamcmd.net/**",route=>route.fulfill({
+    status:200,contentType:"application/json",
+    body:JSON.stringify({status:"success",data:{"2394010":{depots:{branches:{public:{buildid:"25247047"}}}},"1623730":{depots:{branches:{public:{buildid:"99999999"}}}}}})
+  }));
+  await openReady(page);
+  await expect(page.locator("body")).toHaveAttribute("data-build-state","outdated");
+  await expect(page.locator("#buildFreshness")).toContainText("現行クライアントBuild 99999999");
+  await expect(page.locator("#versionStatus")).toHaveText("確認済みの対応バージョン");
+});
+
+test("31 a missing client Build never labels the dataset as current",async({page})=>{
+  await page.unroute("https://api.steamcmd.net/**");
+  await page.route("https://api.steamcmd.net/**",route=>route.fulfill({
+    status:200,contentType:"application/json",
+    body:JSON.stringify({status:"success",data:{"2394010":{depots:{branches:{public:{buildid:"25247047"}}}}}})
+  }));
+  await openReady(page);
+  await expect(page.locator("body")).toHaveAttribute("data-build-state","unknown");
+  await expect(page.locator("#buildFreshness")).toContainText("クライアント");
+  await expect(page.locator("#palCount")).toHaveText("288形態");
 });

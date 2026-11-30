@@ -12,7 +12,7 @@ on:
       - ".github/workflows/palworld-breeding-source-audit.yml"
   workflow_dispatch:
   schedule:
-    - cron: "23 3 * * 1"
+    - cron: "23 3 * * *"
 
 permissions:
   contents: read
@@ -23,51 +23,62 @@ concurrency:
 
 jobs:
   current-build:
-    name: Detect a newer public server build
+    name: Detect a newer public client or server build
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Compare Steam public Build ID with the pinned build
+      - name: Compare Steam public Build IDs with the pinned builds
         run: |
           python - <<'PY'
           import json
           import os
+          import re
           from pathlib import Path
           import urllib.request
 
           baseline = json.loads(Path("data/verification.json").read_text())
           compatible = Path("data/current-compatibility.json")
           current_evidence = json.loads(compatible.read_text()) if compatible.exists() else {}
-          expected = str(current_evidence.get("compatibleServerBuildId", baseline["targetServerBuildId"]))
-          summary = os.environ["GITHUB_STEP_SUMMARY"]
-          try:
-              request = urllib.request.Request(
-                  "https://api.steamcmd.net/v1/info/2394010",
-                  headers={"User-Agent": "palworld-hub-build-monitor/2"},
-              )
-              with urllib.request.urlopen(request, timeout=60) as response:
-                  payload = json.load(response)
-              actual = str(payload["data"]["2394010"]["depots"]["branches"]["public"]["buildid"])
-          except Exception as error:
-              message = f"Steam Build ID lookup failed without changing the fixed dataset: {error}"
-              print(f"::warning::{message}")
-              with open(summary, "a", encoding="utf-8") as output:
-                  output.write(f"### Palworld build monitor\n\n{message}\n")
-          else:
-              if actual != expected:
-                  message = (
-                      f"New public server build detected: {actual}; latest evidenced build: {expected}. "
-                      "The site will display the version mismatch until the new game files are verified."
+          client = re.search(r'const EXPECTED_PUBLIC_CLIENT_BUILD_ID="(\d+)";', Path("data.js").read_text())
+          if not client:
+              raise SystemExit("Expected public client Build ID is missing from data.js")
+          targets = {
+              "server": ("2394010", str(current_evidence.get("compatibleServerBuildId", baseline["targetServerBuildId"]))),
+              "client": ("1623730", client.group(1)),
+          }
+          problems = []
+          messages = []
+          for label, (app_id, expected) in targets.items():
+              try:
+                  request = urllib.request.Request(
+                      f"https://api.steamcmd.net/v1/info/{app_id}",
+                      headers={"User-Agent": "palworld-hub-build-monitor/3"},
                   )
+                  with urllib.request.urlopen(request, timeout=45) as response:
+                      payload = json.load(response)
+                  actual = str(payload["data"][app_id]["depots"]["branches"]["public"]["buildid"])
+                  if not actual.isdigit():
+                      raise ValueError("Invalid public Build ID")
+                  if actual != expected:
+                      raise ValueError(f"New public {label} Build {actual}; tracked Build {expected}")
+                  message = f"Public {label} Build matches {expected}."
+              except Exception as error:
+                  message = f"Public {label} Build not confirmed: {error}"
+                  problems.append(message)
                   print(f"::warning::{message}")
               else:
-                  message = f"Public server build matches the latest evidenced build {expected}."
                   print(message)
-              with open(summary, "a", encoding="utf-8") as output:
-                  output.write(f"### Palworld build monitor\n\n{message}\n")
+              messages.append(message)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as output:
+              output.write("### Palworld build monitor\n\n" + "\n\n".join(messages) + "\n")
+          # On-demand deployments preserve the existing fail-closed browser warnings
+          # even if the third-party Build endpoint is temporarily unavailable.
+          # Scheduled monitoring fails explicitly so a mismatch cannot look green.
+          if problems and os.environ.get("GITHUB_EVENT_NAME") == "schedule":
+              raise SystemExit("Public Build monitoring requires attention.")
           PY
 
   verify:

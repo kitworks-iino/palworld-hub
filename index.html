@@ -10,7 +10,7 @@
 <meta property="og:description" content="持っているパルから、次に育てる一体へ。親の組み合わせ・逆引き・配合ツリーを日本語で検索。">
 <meta property="og:type" content="website">
 <title>Palworld 日本語配合計算機</title>
-<link rel="stylesheet" href="styles.css?v=pw-release-20261019">
+<link rel="stylesheet" href="styles.css?v=pw-release-20261201">
 </head>
 <body>
 <a class="skip-link" href="#main">配合計算機へ移動</a>
@@ -85,18 +85,18 @@
  <summary>データとバージョン情報</summary>
  <div class="info-content"><span id="buildId" class="badge">Build未確認</span>
  <h3>対応するゲームバージョン</h3>
- <p>Palworld v1.0.5.102999（サーバーBuild 25247047）。2026年10月19日にSteamの公式配布データを取得し、配合に使う数値・特殊配合・性別条件を照合しました。ドンツムの英名は現行版の「Snock Terra」を表示します。</p>
+ <p>Palworld v1.0.5.102999（サーバーBuild 25247047）。2026年10月19日にSteamの公式配布サーバーデータを取得し、配合に使う数値・特殊配合・性別条件を照合しました。2026年12月1日に公開Buildを再確認し、クライアント25246127・サーバー25247047のままであることを確認しました。クライアントBuildは更新検知用であり、クライアント実行ファイルの独立検証を意味しません。ドンツムの英名は現行版の「Snock Terra」を表示します。</p>
  <p>図鑑は288形態、配合計算の親候補は287形態・41,328組です。親2体、逆引き、親1体、配合ツリーは同じ配合表と親の制約を使います。基準となるv1.0.1.100619のデータと検証記録も保存しています。</p>
  <h3>検証した範囲</h3>
- <p>現行版の配合関数へ、親の順序・性別を変えて166,464回入力し、基礎となる子の形態IDが配合表と一致することを確認しています。対象は288形態・41,616組、性別条件を含む41,617行です。実用画面では、配合牧場に配置できない親を候補から除外します。</p>
+ <p>現行版の配合関数へ、親の順序・性別を変えて166,464回入力し、基礎となる子の形態IDが配合表と一致することを確認しています。対象は288形態・41,616組、性別条件を含む41,617行です。実用画面では、配合牧場に配置できないとの報告がある親を候補から除外します。</p>
  <p>検証は、ゲームから抽出したデータ行を検証用に渡す方式です。実際のゲーム内で全組み合わせを孵化させた検証ではありません。個体値・パッシブ継承率・アルファ化など、子の個体状態を決める処理は計算対象に含めていません。</p>
  <h3>親候補がないパル</h3>
- <p>グランジーラは配合牧場に配置できないため、親候補から除外しています。グランジーラと花付きナエモチを子にする親候補は0組です。花付きナエモチ同士を配合した場合は、通常のナエモチになります。</p>
+ <p>グランジーラは2026年8月1日のゲーム内報告で配合牧場に配置できないとされているため、実用の親候補から除外しています。この制約の現行版でのゲーム内再確認は未実施です。グランジーラと花付きナエモチを子にする親候補は0組です。花付きナエモチ同士を配合した場合は、通常のナエモチになります。</p>
  <p class="info-links"><a href="data/current-compatibility.json" target="_blank" rel="noopener">現行版の検証記録</a><a href="data/verification.json" target="_blank" rel="noopener">基準データの検証記録</a><a href="https://github.com/kitworks-iino/palworld-hub/tree/main/evidence" target="_blank" rel="noopener">ゲームデータの出典</a></p>
  </div>
 </details>
 </main>
-<footer class="site-footer"><p>Palworld 非公式ツール</p><nav aria-label="関連リンク"><a href="https://github.com/kitworks-iino/palworld-hub" target="_blank" rel="noopener">ソースコード</a><a href="https://github.com/kitworks-iino/palworld-hub/issues" target="_blank" rel="noopener">不具合を報告</a></nav><span>広告・解析・Cookieなし</span></footer>
+<footer class="site-footer"><p>Palworld 非公式ツール · v1.1.1</p><nav aria-label="関連リンク"><a href="https://github.com/kitworks-iino/palworld-hub" target="_blank" rel="noopener">ソースコード</a><a href="https://github.com/kitworks-iino/palworld-hub/issues" target="_blank" rel="noopener">不具合を報告</a></nav><span>広告・解析・Cookieなし</span></footer>
 <noscript><div class="empty">配合計算機を利用するには、ブラウザーのJavaScriptを有効にしてください。</div></noscript>
 </div>
 <div class="modal" id="pickerModal" aria-hidden="true">
@@ -108,9 +108,9 @@
  </div>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
-<script src="data.js?v=pw-release-20261019" defer></script>
-<script src="render.js?v=pw-release-20261019" defer></script>
-<script src="picker-tree.js?v=pw-release-20261019" defer></script>
-<script src="events.js?v=pw-release-20261019" defer></script>
+<script src="data.js?v=pw-release-20261201" defer></script>
+<script src="render.js?v=pw-release-20261201" defer></script>
+<script src="picker-tree.js?v=pw-release-20261201" defer></script>
+<script src="events.js?v=pw-release-20261201" defer></script>
 </body>
 </html>

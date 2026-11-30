@@ -20,6 +20,9 @@ const EXPECTED_PAL_DATA_SHA256="584c969e0d9d4e9d0b64154b862baa5314914ff3cbe706d1
 const EXPECTED_BREEDING_DATA_SHA256="74f2ac2b7825ff9e4f0cea7426c0d22e701d53eb250ad78d2b2b28979dadc52c";
 const EXPECTED_GENERATED_DATA_SHA256="04365dba99db2c7201b867fd3f85953d3751ddad13d6af2838a9c715e87f2478";
 const EXPECTED_COMPATIBILITY_SHA256="b9ec6d4328c9213295541e064c508ee083dd8a96e94d9883b7bb96db9ab6f7f2";
+// Public client Build observed on SteamDB 2026-12-01; server assets remain the verified source.
+const EXPECTED_PUBLIC_CLIENT_BUILD_ID="25246127";
+const CLIENT_BUILD_ENDPOINT="https://api.steamcmd.net/v1/info/1623730";
 const DATA_VERSION=encodeURIComponent(APP_DATASET_ID);
 const DATA_URLS={
  pals:`data/pals.verified.json?dataset=${DATA_VERSION}`,
@@ -218,34 +221,45 @@ function validateCurrentCompatibility(value){
  if(!value||value.schemaVersion!==1||value.status!=="current-build-native-runtime-matched"||value.baselineDatasetId!==APP_DATASET_ID||value.compatibleServerBuildId!=="25247047"||value.compatibleGameVersion!=="v1.0.5.102999"||value.breedingInputComparison?.equal!==true||value.breedingInputComparison?.matchingLogicalRowCount!==41617||value.breedingInputComparison?.mismatchCount!==0)throw new Error("現行版の照合情報がアプリと一致しません");
  if(value.displayOverrides?.elecsnail_ground?.en!=="Snock Terra"||JSON.stringify(value.gameplay?.excludedParentIds)!==JSON.stringify([...NON_BREEDING_PARENT_IDS]))throw new Error("現行版の表示・親候補情報がアプリと一致しません");
 }
+async function readPublicBuild(url,appId){
+ const {value}=await fetchDocument(url,10000);
+ const build=String(value?.data?.[appId]?.depots?.branches?.public?.buildid||"");
+ if(!/^\d+$/.test(build))throw new Error("公開Build IDを取得できません");
+ return build;
+}
 async function checkCurrentBuild(check){
- const freshness=$("#buildFreshness");
- const versionStatus=$("#versionStatus");
+ const freshness=$("#buildFreshness"),versionStatus=$("#versionStatus");
  const supported=currentCompatibility?.compatibleServerBuildId||check.targetServerBuildId;
  const verifiedDate=currentCompatibility?.verifiedAtUtc?.slice(0,10)||"";
- try{
-  const {value}=await fetchDocument(check.currentBuildEndpoint,10000);
-  const current=String(value?.data?.[check.targetServerAppId]?.depots?.branches?.public?.buildid||"");
-  if(!current)throw new Error("現行Build IDを取得できません");
-  if(current!==supported){
-   document.body.dataset.buildState="outdated";
-   versionStatus.textContent="確認済みの対応バージョン";
-   setDataStatus("新ビルド検出・更新内容を未確認","warn");
-   freshness.textContent=`現行サーバーBuild ${current}を検出しました。この計算機の対応はBuild ${supported}までです。新ビルドの配合変更はまだ確認できていません。`;
-   freshness.hidden=false;
-   return;
-  }
-  document.body.dataset.buildState="current";
-  versionStatus.textContent="現行版データを照合済み";
-  setDataStatus("Build一致・配合データ照合済み","ok");
-  freshness.hidden=true;
- }catch{
+ const checks=[
+  {label:"サーバー",appId:check.targetServerAppId,url:check.currentBuildEndpoint,expected:supported},
+  {label:"クライアント",appId:check.sourceClientAppId,url:CLIENT_BUILD_ENDPOINT,expected:EXPECTED_PUBLIC_CLIENT_BUILD_ID}
+ ];
+ const results=await Promise.allSettled(checks.map(item=>readPublicBuild(item.url,item.appId)));
+ const changed=[],unknown=[],matched=[];
+ results.forEach((result,index)=>{
+  const item=checks[index];
+  if(result.status!=="fulfilled")unknown.push(item.label);
+  else if(result.value!==item.expected)changed.push(`現行${item.label}Build ${result.value}（照合対象 ${item.expected}）`);
+  else matched.push(`${item.label}Build ${result.value}`);
+ });
+ if(changed.length){
+  document.body.dataset.buildState="outdated";
+  versionStatus.textContent="確認済みの対応バージョン";
+  setDataStatus("新ビルド検出・更新内容を未確認","warn");
+  freshness.textContent=`${changed.join(" / ")}を検出しました。新ビルドの配合変更はまだ確認できていません。${unknown.length?` ${unknown.join("・")}の公開Buildも確認できませんでした。`:""}`;
+ }else if(unknown.length){
   document.body.dataset.buildState="unknown";
   versionStatus.textContent="確認済みの対応バージョン";
   setDataStatus("配合データ照合済み・現行ビルド確認不能","warn");
-  freshness.textContent=`${verifiedDate?`${verifiedDate}に`:""}Build ${supported}の配合データを照合済みです。現在の公開Build IDは確認できませんでした。`;
-  freshness.hidden=false;
+  freshness.textContent=`${verifiedDate?`${verifiedDate}に`:""}サーバーBuild ${supported}の配合データを照合済みです。現在の${unknown.join("・")}の公開Build IDは確認できませんでした。`;
+ }else{
+  document.body.dataset.buildState="current";
+  versionStatus.textContent="現行版データを照合済み";
+  setDataStatus("Build一致・配合データ照合済み","ok");
+  freshness.textContent=`公開Build一致: ${matched.join(" / ")}（配合検証の出典はサーバー）`;
  }
+ freshness.hidden=false;
 }
 function initialiseData(palPayload,compact,check,compatibility){
  clearData();verification=check;currentCompatibility=compatibility;preparePals(palPayload,compact);buildIndexes(compact);validateIndexes(compact,check);

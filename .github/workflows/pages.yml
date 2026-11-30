@@ -21,6 +21,7 @@ jobs:
     needs: verify
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
     environment:
@@ -44,6 +45,28 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: "dist"
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Confirm Pages artifact metadata is available
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 24); do
+            if ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --paginate | jq -r --arg name "$ARTIFACT_NAME" '.artifacts[] | select(.name == $name and .expired == false) | .id'); then
+              if [[ -n "$ids" && "$ids" != *
+\n'* ]]; then
+                echo "Pages artifact metadata confirmed: $ids"
+                exit 0
+              fi
+            fi
+            sleep 5
+          done
+          echo "::error::Pages artifact metadata did not become available."
+          exit 1
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}

@@ -72,11 +72,11 @@ function descendantNode(p,level,max,path,ancestors=new Set()){
 }
 function applyTreeTransform(){
  const canvas=$("#treeCanvas");canvas.style.marginLeft=`${-canvas.offsetWidth*zoom/2}px`;canvas.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;
- $("#zoomReset").textContent=`${Math.round(zoom*100)}%`;$("#zoomOut").disabled=zoom<=.08;$("#zoomIn").disabled=zoom>=2;
+ $("#zoomReset").textContent=`${Math.round(zoom*100)}%`;$("#zoomOut").disabled=zoom<=.04;$("#zoomIn").disabled=zoom>=2;
 }
 function fitTree(){
  const canvas=$("#treeCanvas"),viewport=$("#treeViewport");if(!canvas.offsetWidth||!canvas.offsetHeight)return;
- zoom=Math.max(.08,Math.min(1,(viewport.clientWidth-32)/canvas.offsetWidth,(viewport.clientHeight-52)/canvas.offsetHeight));panX=panY=0;applyTreeTransform();
+ zoom=Math.max(.04,Math.min(1,(viewport.clientWidth-32)/canvas.offsetWidth,(viewport.clientHeight-52)/canvas.offsetHeight));panX=panY=0;applyTreeTransform();
 }
 function resetTreeView(){zoom=1;panX=panY=0;applyTreeTransform()}
 function renderAll(){

@@ -769,3 +769,82 @@ test("31 a missing client Build never labels the dataset as current",async({page
   await expect(page.locator("#buildFreshness")).toContainText("クライアント");
   await expect(page.locator("#palCount")).toHaveText("288形態");
 });
+
+test("32 pixel layout: all five views and picker across viewport widths",async({page},testInfo)=>{
+  test.setTimeout(180_000);
+  const sizes=[[320,700],[360,780],[390,844],[430,932],[600,900],[601,900],[768,1024],[844,390],[900,900],[901,900],[1024,768],[1440,1000]];
+  const measurements=[];
+  const check=async(label,width)=>{
+    const report=await page.evaluate(label=>{
+      const vp=document.documentElement.clientWidth;
+      const visible=el=>!!el&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=="hidden";
+      const rect=el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom}};
+      const errors=[];
+      const el=(id)=>document.querySelector(id);
+      const tabs=[...document.querySelectorAll("#tabs button")].map(b=>({label:b.textContent.trim(),...rect(b)}));
+      for(const t of tabs){if(t.x<-.75||t.right>vp+.75)errors.push("tab clipped: "+t.label);if(t.height<43.9)errors.push("tab height: "+t.label);}
+      const view=document.querySelector(".view:not([hidden])");
+      const controls=[...document.querySelectorAll(".hero-side .share-button,.view:not([hidden]) .action,.view:not([hidden]) .result-open,.view:not([hidden]) .text-action,.view:not([hidden]) .seg button,.view:not([hidden]) select,#pickerModal.open .filters select,#pickerModal.open .filters .action,#pickerModal.open #pickerClose")].filter(visible).filter(x=>!x.closest(".tree-canvas"));
+      for(const c of controls){const r=rect(c);if(r.height<43.9)errors.push("control height: "+(c.id||c.textContent.trim())+" "+r.height);if(r.x<-.75||r.right>vp+.75)errors.push("control clipped: "+(c.id||c.textContent.trim()));}
+      const names=[...view.querySelectorAll(".jpname,.pal-inline strong,.pal-card strong")].filter(visible);
+      for(const n of names){if(n.closest(".tree-canvas"))continue;const parent=n.closest(".slot,.pal-inline,.pal-card");const nr=rect(n),pr=rect(parent);if(nr.x<pr.x-.75||nr.right>pr.right+.75||n.scrollWidth>n.clientWidth+1)errors.push("name overflow: "+n.textContent);}
+      const panels=[...document.querySelectorAll(".hero,.audit-notice,#tabs,.howto,.view:not([hidden]),.info-box,.site-footer")].filter(visible).map(n=>({name:n.id||n.className,...rect(n)}));
+      for(const p of panels)if(p.x<-.75||p.right>vp+.75)errors.push("panel overflow: "+p.name);
+      const scrollWidth=document.documentElement.scrollWidth;
+      if(scrollWidth>vp+1)errors.push("page overflow "+scrollWidth+"/"+vp);
+      if(document.body.dataset.buildState==="current"&&getComputedStyle(el("#buildFreshness")).color===getComputedStyle(el("#dataStatus")).getPropertyValue("--warn").trim())errors.push("normal build warning color");
+      if(label==="tree"){
+        const canvas=rect(el("#treeCanvas")),viewport=rect(el("#treeViewport"));
+        if(canvas.width>viewport.width-27||canvas.height>viewport.height-43)errors.push("fit tree exceeds viewport: "+canvas.width+"x"+canvas.height);
+      }
+      if(label==="picker"){
+        const d=rect(el(".dialog")),p=rect(el("#pickerList"));
+        if(d.x<-.75||d.right>vp+.75||p.width<100||p.height<70)errors.push("picker unusable "+JSON.stringify({d,p}));
+      }
+      return {label,viewport:vp,scrollWidth,tabs,panels,controlCount:controls.length,minControlHeight:Math.min(...controls.map(c=>rect(c).height)),errors};
+    },label);
+    measurements.push({width,...report});
+    expect(report.errors,JSON.stringify({width,label,errors:report.errors})).toEqual([]);
+  };
+  const show=async(hash,selector)=>{
+    await page.evaluate(hash=>{location.hash=hash},hash);
+    await expect(page.locator(selector)).toBeVisible();
+  };
+  for(const [width,height] of sizes){
+    await page.setViewportSize({width,height});
+    await page.goto("/#view=parents&a=catmage&b=foxmage");
+    await expectReady(page);
+    await expect(page.locator("body")).toHaveAttribute("data-build-state","current");
+    await expect(page.locator("#parentResults .result-row")).toHaveCount(2);
+    await check("parents",width);
+    if(width===390||width===1440)await page.screenshot({path:testInfo.outputPath("release-pixel-"+width+"-parents.png"),fullPage:true,animations:"disabled"});
+    await show("view=target&target=ganesha&q=sheepball%20chickenpal","#view-target");
+    await expect(page.locator("#targetResults .result-row")).toHaveCount(1);
+    await check("target",width);
+    if(width===390||width===1440)await page.screenshot({path:testInfo.outputPath("release-pixel-"+width+"-target.png"),fullPage:true,animations:"disabled"});
+    await show("view=offspring&parent=catmage&q=foxmage","#view-offspring");
+    await expect(page.locator("#offspringResults .result-row.grouped")).toHaveCount(1);
+    await check("offspring",width);
+    if(width===390||width===1440)await page.screenshot({path:testInfo.outputPath("release-pixel-"+width+"-offspring.png"),fullPage:true,animations:"disabled"});
+    await show("view=tree&tree=catmage_fire&depth=4","#view-tree");
+    await expect(page.locator("#treeCanvas .tree-node").first()).toBeVisible();
+    await page.locator("#zoomFit").click();
+    await check("tree",width);
+    if(width===390||width===1440)await page.screenshot({path:testInfo.outputPath("release-pixel-"+width+"-tree.png"),fullPage:true,animations:"disabled"});
+    await show("view=dex&q=kingwhale","#view-dex");
+    await expect(page.locator("#dexGrid .pal-card")).toHaveCount(1);
+    await check("dex",width);
+    if(width===390||width===1440)await page.screenshot({path:testInfo.outputPath("release-pixel-"+width+"-dex.png"),fullPage:true,animations:"disabled"});
+    await show("view=parents&a=plantslime_flower&b=catmage","#view-parents");
+    await expect(page.locator("#parentA")).toContainText("花付き");
+    await check("long-name",width);
+    await page.locator("#parentA").click();
+    await expect(page.locator("#pickerModal")).toHaveClass(/open/);
+    await page.locator("#pickerSearch").fill("plantslime");
+    await expect(page.locator("#pickerList .picker-item")).toHaveCount(2);
+    await check("picker",width);
+    if(width===390||width===1440)await page.screenshot({path:testInfo.outputPath("release-pixel-"+width+"-picker.png"),animations:"disabled"});
+    await page.keyboard.press("Escape");
+  }
+  fs.writeFileSync(testInfo.outputPath("release-pixel-metrics.json"),JSON.stringify(measurements,null,2)+"\n");
+});

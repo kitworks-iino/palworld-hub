@@ -132,7 +132,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: palworld-release-previews-${{ github.sha }}-${{ github.run_attempt }}
-          path: test-results/**/release-*.png
+          path: |
+            test-results/**/release-*.png
+            test-results/**/release-pixel-metrics.json
           if-no-files-found: ignore
           retention-days: 3
       - name: Upload diagnostics only after failure

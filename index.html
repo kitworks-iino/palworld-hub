@@ -10,7 +10,7 @@
 <meta property="og:description" content="持っているパルから、次に育てる一体へ。親の組み合わせ・逆引き・配合ツリーを日本語で検索。">
 <meta property="og:type" content="website">
 <title>Palworld 日本語配合計算機</title>
-<link rel="stylesheet" href="styles.css?v=pw-release-20261201-ui">
+<link rel="stylesheet" href="styles.css?v=pw-release-20261201-ui2">
 </head>
 <body>
 <a class="skip-link" href="#main">配合計算機へ移動</a>
@@ -23,7 +23,7 @@
  </div>
  <div class="hero-side">
   <div class="status"><span id="palCount" class="badge">0形態</span><span id="comboCount" class="badge">読込中</span></div>
-  <button class="action share-button" id="shareView" type="button"><span aria-hidden="true">↗</span> この画面のリンクをコピー</button>
+  <button class="action share-button" id="shareView" type="button" aria-label="この画面のリンクをコピー"><span class="share-icon" aria-hidden="true">↗</span><span class="share-full">この画面のリンクをコピー</span><span class="share-compact" aria-hidden="true">リンクをコピー</span></button>
  </div>
 </header>
 <section class="audit-notice" aria-label="データの対応バージョン">
@@ -31,11 +31,11 @@
  <p id="buildFreshness" class="build-freshness" hidden aria-live="polite"></p>
 </section>
 <nav class="tabs" id="tabs" role="tablist" aria-label="使う機能">
- <button id="tab-parents" data-tab="parents" class="active" role="tab" aria-selected="true" aria-controls="view-parents" tabindex="0"><span aria-hidden="true">01</span> 親2体 → 子</button>
- <button id="tab-target" data-tab="target" role="tab" aria-selected="false" aria-controls="view-target" tabindex="-1"><span aria-hidden="true">02</span> 子 → 親候補</button>
- <button id="tab-offspring" data-tab="offspring" role="tab" aria-selected="false" aria-controls="view-offspring" tabindex="-1"><span aria-hidden="true">03</span> 親1体 → 全ての子</button>
- <button id="tab-tree" data-tab="tree" role="tab" aria-selected="false" aria-controls="view-tree" tabindex="-1"><span aria-hidden="true">04</span> 配合ツリー</button>
- <button id="tab-dex" data-tab="dex" role="tab" aria-selected="false" aria-controls="view-dex" tabindex="-1"><span aria-hidden="true">05</span> パル一覧</button>
+ <button id="tab-parents" data-tab="parents" class="active" role="tab" aria-selected="true" aria-controls="view-parents" tabindex="0" aria-label="親2体 → 子"><span class="tab-number" aria-hidden="true">01</span><span class="tab-full" aria-hidden="true">親2体 → 子</span><span class="tab-short" aria-hidden="true">親2体<br>→ 子</span></button>
+ <button id="tab-target" data-tab="target" role="tab" aria-selected="false" aria-controls="view-target" tabindex="-1" aria-label="子 → 親候補"><span class="tab-number" aria-hidden="true">02</span><span class="tab-full" aria-hidden="true">子 → 親候補</span><span class="tab-short" aria-hidden="true">子から<br>逆引き</span></button>
+ <button id="tab-offspring" data-tab="offspring" role="tab" aria-selected="false" aria-controls="view-offspring" tabindex="-1" aria-label="親1体 → 全ての子"><span class="tab-number" aria-hidden="true">03</span><span class="tab-full" aria-hidden="true">親1体 → 全ての子</span><span class="tab-short" aria-hidden="true">親1体<br>全ての子</span></button>
+ <button id="tab-tree" data-tab="tree" role="tab" aria-selected="false" aria-controls="view-tree" tabindex="-1" aria-label="配合ツリー"><span class="tab-number" aria-hidden="true">04</span><span class="tab-full" aria-hidden="true">配合ツリー</span><span class="tab-short" aria-hidden="true">配合<br>ツリー</span></button>
+ <button id="tab-dex" data-tab="dex" role="tab" aria-selected="false" aria-controls="view-dex" tabindex="-1" aria-label="パル一覧"><span class="tab-number" aria-hidden="true">05</span><span class="tab-full" aria-hidden="true">パル一覧</span><span class="tab-short" aria-hidden="true">パル<br>一覧</span></button>
 </nav>
 <section class="howto" aria-label="選択中機能の使い方">
  <div><b>1</b><span>親Aを選ぶ</span></div><div><b>2</b><span>親Bを選ぶ</span></div><div><b>3</b><span>生まれる子を確認</span></div>
@@ -108,9 +108,9 @@
  </div>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
-<script src="data.js?v=pw-release-20261201-ui" defer></script>
-<script src="render.js?v=pw-release-20261201-ui" defer></script>
-<script src="picker-tree.js?v=pw-release-20261201-ui" defer></script>
-<script src="events.js?v=pw-release-20261201-ui" defer></script>
+<script src="data.js?v=pw-release-20261201-ui2" defer></script>
+<script src="render.js?v=pw-release-20261201-ui2" defer></script>
+<script src="picker-tree.js?v=pw-release-20261201-ui2" defer></script>
+<script src="events.js?v=pw-release-20261201-ui2" defer></script>
 </body>
 </html>

@@ -792,7 +792,29 @@ test("32 pixel layout: all five views and picker across viewport widths",async({
       for(const p of panels)if(p.x<-.75||p.right>vp+.75)errors.push("panel overflow: "+p.name);
       const scrollWidth=document.documentElement.scrollWidth;
       if(scrollWidth>vp+1)errors.push("page overflow "+scrollWidth+"/"+vp);
-      if(document.body.dataset.buildState==="current"&&getComputedStyle(el("#buildFreshness")).color===getComputedStyle(el("#dataStatus")).getPropertyValue("--warn").trim())errors.push("normal build warning color");
+      if(document.body.dataset.buildState==="current"){
+        const sample=document.createElement("span");sample.style.color="var(--muted)";document.body.append(sample);
+        const expected=getComputedStyle(sample).color;sample.remove();
+        if(getComputedStyle(el("#buildFreshness")).color!==expected)errors.push("normal build warning color");
+      }
+      // Inspect actual line boxes rather than only the enclosing element rectangle.
+      const textTargets=[...document.querySelectorAll("#tabs button,.hero-side .share-button,.view:not([hidden]) .action,.view:not([hidden]) .result-open,.view:not([hidden]) .text-action,.view:not([hidden]) .jpname,.view:not([hidden]) .pal-inline strong,#pickerModal.open .picker-item strong")].filter(visible).filter(x=>!x.closest(".tree-canvas"));
+      for(const target of textTargets){
+        const bounds=target.getBoundingClientRect();
+        const walker=document.createTreeWalker(target,NodeFilter.SHOW_TEXT);
+        for(let node=walker.nextNode();node;node=walker.nextNode()){
+          if(!node.textContent.trim()||!visible(node.parentElement))continue;
+          const range=document.createRange();range.selectNodeContents(node);
+          for(const line of range.getClientRects()){
+            if(line.width&& (line.left<bounds.left-1||line.right>bounds.right+1||line.top<bounds.top-2||line.bottom>bounds.bottom+2))errors.push("text line clipped: "+target.textContent.trim());
+          }
+        }
+      }
+      const group=view.querySelector(".result-row.grouped");
+      if(group&&vp<=600){
+        const options=[...group.querySelectorAll(".offspring-option")].map(rect);
+        if(options.length===2&&Math.abs(options[0].y-options[1].y)>1)errors.push("gender options not aligned");
+      }
       if(label==="tree"){
         const canvas=rect(el("#treeCanvas")),viewport=rect(el("#treeViewport"));
         if(canvas.width>viewport.width-27||canvas.height>viewport.height-43)errors.push("fit tree exceeds viewport: "+canvas.width+"x"+canvas.height);
@@ -809,6 +831,7 @@ test("32 pixel layout: all five views and picker across viewport widths",async({
   const show=async(hash,selector)=>{
     await page.evaluate(hash=>{location.hash=hash},hash);
     await expect(page.locator(selector)).toBeVisible();
+    await page.evaluate(()=>window.scrollTo(0,0));
   };
   for(const [width,height] of sizes){
     await page.setViewportSize({width,height});
@@ -816,6 +839,7 @@ test("32 pixel layout: all five views and picker across viewport widths",async({
     await expectReady(page);
     await expect(page.locator("body")).toHaveAttribute("data-build-state","current");
     await expect(page.locator("#parentResults .result-row")).toHaveCount(2);
+    await page.evaluate(()=>window.scrollTo(0,0));
     await check("parents",width);
     if(width===390||width===1440)await page.screenshot({path:testInfo.outputPath("release-pixel-"+width+"-parents.png"),fullPage:true,animations:"disabled"});
     await show("view=target&target=ganesha&q=sheepball%20chickenpal","#view-target");

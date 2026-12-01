@@ -10,7 +10,7 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-FILES = ("index.html", "styles.css", "data.js", "render.js", "picker-tree.js", "events.js")
+FILES = ("index.html", "styles.css", "theme.js", "data.js", "render.js", "picker-tree.js", "events.js")
 DIRECTORIES = ("assets", "data")
 
 

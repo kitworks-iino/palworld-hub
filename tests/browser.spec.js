@@ -770,7 +770,8 @@ test("31 a missing client Build never labels the dataset as current",async({page
   await expect(page.locator("#palCount")).toHaveText("288形態");
 });
 
-test("32 pixel layout: all five views and picker across viewport widths",async({page},testInfo)=>{
+for(const mode of ["light","dark"])test(`32 pixel layout: all five views and picker across viewport widths (${mode})`,async({page},testInfo)=>{
+  await page.emulateMedia({colorScheme:mode});
   test.setTimeout(180_000);
   const sizes=[[320,700],[360,780],[390,844],[430,932],[600,900],[601,900],[768,1024],[844,390],[900,900],[901,900],[1024,768],[1440,1000]];
   const measurements=[];
@@ -784,7 +785,7 @@ test("32 pixel layout: all five views and picker across viewport widths",async({
       const tabs=[...document.querySelectorAll("#tabs button")].map(b=>({label:b.textContent.trim(),...rect(b)}));
       for(const t of tabs){if(t.x<-.75||t.right>vp+.75)errors.push("tab clipped: "+t.label);if(t.height<43.9)errors.push("tab height: "+t.label);}
       const view=document.querySelector(".view:not([hidden])");
-      const controls=[...document.querySelectorAll(".hero-side .share-button,.view:not([hidden]) .action,.view:not([hidden]) .result-open,.view:not([hidden]) .text-action,.view:not([hidden]) .seg button,.view:not([hidden]) select,#pickerModal.open .filters select,#pickerModal.open .filters .action,#pickerModal.open #pickerClose")].filter(visible).filter(x=>!x.closest(".tree-canvas"));
+      const controls=[...document.querySelectorAll(".hero-side .share-button,#themeSelect,.view:not([hidden]) .action,.view:not([hidden]) .result-open,.view:not([hidden]) .text-action,.view:not([hidden]) .seg button,.view:not([hidden]) select,#pickerModal.open .filters select,#pickerModal.open .filters .action,#pickerModal.open #pickerClose")].filter(visible).filter(x=>!x.closest(".tree-canvas"));
       for(const c of controls){const r=rect(c);if(r.height<43.9)errors.push("control height: "+(c.id||c.textContent.trim())+" "+r.height);if(r.x<-.75||r.right>vp+.75)errors.push("control clipped: "+(c.id||c.textContent.trim()));}
       const names=[...view.querySelectorAll(".jpname,.pal-inline strong,.pal-card strong")].filter(visible);
       for(const n of names){if(n.closest(".tree-canvas"))continue;const parent=n.closest(".slot,.pal-inline,.pal-card");const nr=rect(n),pr=rect(parent);if(nr.x<pr.x-.75||nr.right>pr.right+.75||n.scrollWidth>n.clientWidth+1)errors.push("name overflow: "+n.textContent);}
@@ -825,7 +826,7 @@ test("32 pixel layout: all five views and picker across viewport widths",async({
       }
       return {label,viewport:vp,scrollWidth,tabs,panels,controlCount:controls.length,minControlHeight:Math.min(...controls.map(c=>rect(c).height)),errors};
     },label);
-    measurements.push({width,...report});
+    measurements.push({mode,width,...report});
     expect(report.errors,JSON.stringify({width,label,errors:report.errors})).toEqual([]);
   };
   const show=async(hash,selector)=>{
@@ -837,28 +838,29 @@ test("32 pixel layout: all five views and picker across viewport widths",async({
     await page.setViewportSize({width,height});
     await page.goto("/#view=parents&a=catmage&b=foxmage");
     await expectReady(page);
+    await expect(page.locator("html")).toHaveAttribute("data-theme",mode);
     await expect(page.locator("body")).toHaveAttribute("data-build-state","current");
     await expect(page.locator("#parentResults .result-row")).toHaveCount(2);
     await page.evaluate(()=>window.scrollTo(0,0));
     await check("parents",width);
-    if(width===390||width===1440)await page.screenshot({path:testInfo.outputPath("release-pixel-"+width+"-parents.png"),fullPage:true,animations:"disabled"});
+    if(width===390||width===1440)await page.screenshot({path:testInfo.outputPath("release-pixel-"+mode+"-"+width+"-parents.png"),fullPage:true,animations:"disabled"});
     await show("view=target&target=ganesha&q=sheepball%20chickenpal","#view-target");
     await expect(page.locator("#targetResults .result-row")).toHaveCount(1);
     await check("target",width);
-    if(width===390||width===1440)await page.screenshot({path:testInfo.outputPath("release-pixel-"+width+"-target.png"),fullPage:true,animations:"disabled"});
+    if(width===390||width===1440)await page.screenshot({path:testInfo.outputPath("release-pixel-"+mode+"-"+width+"-target.png"),fullPage:true,animations:"disabled"});
     await show("view=offspring&parent=catmage&q=foxmage","#view-offspring");
     await expect(page.locator("#offspringResults .result-row.grouped")).toHaveCount(1);
     await check("offspring",width);
-    if(width===390||width===1440)await page.screenshot({path:testInfo.outputPath("release-pixel-"+width+"-offspring.png"),fullPage:true,animations:"disabled"});
+    if(width===390||width===1440)await page.screenshot({path:testInfo.outputPath("release-pixel-"+mode+"-"+width+"-offspring.png"),fullPage:true,animations:"disabled"});
     await show("view=tree&tree=catmage_fire&depth=4","#view-tree");
     await expect(page.locator("#treeCanvas .tree-node").first()).toBeVisible();
     await page.locator("#zoomFit").click();
     await check("tree",width);
-    if(width===390||width===1440)await page.screenshot({path:testInfo.outputPath("release-pixel-"+width+"-tree.png"),fullPage:true,animations:"disabled"});
+    if(width===390||width===1440)await page.screenshot({path:testInfo.outputPath("release-pixel-"+mode+"-"+width+"-tree.png"),fullPage:true,animations:"disabled"});
     await show("view=dex&q=kingwhale","#view-dex");
     await expect(page.locator("#dexGrid .pal-card")).toHaveCount(1);
     await check("dex",width);
-    if(width===390||width===1440)await page.screenshot({path:testInfo.outputPath("release-pixel-"+width+"-dex.png"),fullPage:true,animations:"disabled"});
+    if(width===390||width===1440)await page.screenshot({path:testInfo.outputPath("release-pixel-"+mode+"-"+width+"-dex.png"),fullPage:true,animations:"disabled"});
     await show("view=parents&a=plantslime_flower&b=catmage","#view-parents");
     await expect(page.locator("#parentA")).toContainText("花付き");
     await check("long-name",width);
@@ -867,8 +869,111 @@ test("32 pixel layout: all five views and picker across viewport widths",async({
     await page.locator("#pickerSearch").fill("plantslime");
     await expect(page.locator("#pickerList .picker-item")).toHaveCount(2);
     await check("picker",width);
-    if(width===390||width===1440)await page.screenshot({path:testInfo.outputPath("release-pixel-"+width+"-picker.png"),animations:"disabled"});
+    if(width===390||width===1440)await page.screenshot({path:testInfo.outputPath("release-pixel-"+mode+"-"+width+"-picker.png"),animations:"disabled"});
     await page.keyboard.press("Escape");
   }
-  fs.writeFileSync(testInfo.outputPath("release-pixel-metrics.json"),JSON.stringify(measurements,null,2)+"\n");
+  fs.writeFileSync(testInfo.outputPath("release-pixel-"+mode+"-metrics.json"),JSON.stringify(measurements,null,2)+"\n");
+});
+
+const THEME_KEY="palworld-hub.theme";
+async function expectTheme(page,mode,preference){
+  const root=page.locator("html");
+  await expect(root).toHaveAttribute("data-theme",mode);
+  await expect(root).toHaveAttribute("data-theme-preference",preference);
+  await expect(page.locator("#themeSelect")).toHaveValue(preference);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content",mode==="dark"?"#0b1420":"#f3f7f9");
+  expect(await root.evaluate(el=>getComputedStyle(el).colorScheme)).toBe(mode);
+}
+
+test("33 theme: system changes, manual override, persistence and unchanged selection",async({page,context})=>{
+  await page.emulateMedia({colorScheme:"light"});
+  await page.goto("/#view=parents&a=sheepball&b=chickenpal");
+  await expectReady(page);
+  await expectTheme(page,"light","system");
+  const original=await page.evaluate(()=>({hash:location.hash,child:document.querySelector("#childSlot .jpname").textContent,icons:[...document.querySelectorAll(".equation img")].map(x=>x.src)}));
+  await page.emulateMedia({colorScheme:"dark"});
+  await expectTheme(page,"dark","system");
+  await page.locator("#themeSelect").selectOption("light");
+  await expectTheme(page,"light","light");
+  await page.emulateMedia({colorScheme:"light"});
+  await page.emulateMedia({colorScheme:"dark"});
+  await expectTheme(page,"light","light");
+  expect(await page.evaluate(key=>localStorage.getItem(key),THEME_KEY)).toBe("light");
+  await page.reload();
+  await expectReady(page);
+  await expectTheme(page,"light","light");
+  const other=await context.newPage();
+  await isolateExternalRequests(other);
+  await other.emulateMedia({colorScheme:"light"});
+  await other.goto("/");
+  await expectReady(other);
+  await expectTheme(other,"light","light");
+  await page.locator("#themeSelect").selectOption("dark");
+  await expectTheme(page,"dark","dark");
+  await expectTheme(other,"dark","dark");
+  await page.locator("#themeSelect").selectOption("system");
+  await expectTheme(page,"dark","system");
+  await expectTheme(other,"light","system");
+  expect(await page.evaluate(key=>localStorage.getItem(key),THEME_KEY)).toBeNull();
+  await page.emulateMedia({colorScheme:"light"});
+  await expectTheme(page,"light","system");
+  expect(await page.evaluate(()=>({hash:location.hash,child:document.querySelector("#childSlot .jpname").textContent,icons:[...document.querySelectorAll(".equation img")].map(x=>x.src)}))).toEqual(original);
+  await other.close();
+});
+
+test("34 theme: malformed or unavailable local storage never breaks the calculator",async({page})=>{
+  await page.emulateMedia({colorScheme:"dark"});
+  await page.addInitScript(()=>{
+    Object.defineProperty(window,"localStorage",{get(){throw new DOMException("Storage unavailable","SecurityError")}});
+  });
+  await openReady(page);
+  await expectTheme(page,"dark","system");
+  await page.locator("#themeSelect").selectOption("light");
+  await expectTheme(page,"light","light");
+  await page.locator("#themeSelect").selectOption("system");
+  await expectTheme(page,"dark","system");
+});
+
+test("35 theme: invalid saved preference falls back to OS",async({page})=>{
+  await page.emulateMedia({colorScheme:"light"});
+  await page.addInitScript(()=>localStorage.setItem("palworld-hub.theme","invalid"));
+  await openReady(page);
+  await expectTheme(page,"light","system");
+});
+
+test("36 theme: text contrast on major surfaces in both modes",async({page},testInfo)=>{
+  await openReady(page);
+  const measures=[];
+  for(const mode of ["light","dark"]){
+    await page.locator("#themeSelect").selectOption(mode);
+    await expectTheme(page,mode,mode);
+    const report=await page.evaluate(()=>{
+      const style=getComputedStyle(document.documentElement);
+      const rgb=name=>{
+        let h=style.getPropertyValue("--"+name).trim().replace("#","");
+        if(h.length===3)h=[...h].map(x=>x+x).join("");
+        if(h.length!==6)throw new Error("Expected opaque color token "+name+": "+h);
+        return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255);
+      };
+      const l=name=>rgb(name).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+      const pairs=[
+        ["text","bg"],["brand-text","bg"],["muted","bg"],["footer-text","bg"],["footer-link","bg"],
+        ["text","panel-gradient-start"],["text","panel-gradient-end"],["muted","panel-gradient-start"],["muted","panel-gradient-end"],["eyebrow","panel-gradient-end"],
+        ["badge-text","badge-fill"],["good","good-fill"],["warn","warn-fill"],["audit-heading","audit-fill"],["muted","audit-fill"],
+        ["accent","tab-selected-fill"],["muted","tab-hover"],["step-text","bg"],["tab-number","bg"],
+        ["text","slot-fill"],["slot-label","slot-fill"],["muted","slot-fill"],["accent","slot-fill"],["text","child-fill"],["accent","child-fill"],["muted","child-fill"],
+        ["primary-text","accent"],["primary-text","primary-hover"],["control-text","control-fill"],["control-text","control-hover"],["select-text","select-fill"],
+        ["text","result-fill"],["muted","result-fill"],["number-text","result-fill"],["warn","result-fill"],["result-action-text","result-fill"],["result-action-text","result-action-hover"],
+        ["text","option-fill"],["warn","option-fill"],["text","pick-fill"],["muted","pick-fill"],["accent","pick-chip"],["empty-heading","panel-gradient-end"],
+        ["text","input-fill"],["placeholder-input","input-fill"],["tag-text","tag-fill"],["accent","element-fill"],
+        ["text","dex-card-fill"],["detail-text","dex-card-fill"],["accent","segment-active"],["text","tree-node-fill"],["tree-role","tree-node-fill"],
+        ["gender-text","gender-fill"],["warn","condition-fill"],["text","dialog-fill"],["text","picker-fill"],["muted","picker-fill"],["picker-number","picker-fill"],
+        ["toast-text","toast-fill"],["info-heading","info-fill"],["info-subheading","info-fill"],["accent","info-fill"]
+      ];
+      return pairs.map(([foreground,background])=>{const a=l(foreground),b=l(background);return {foreground,background,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)}});
+    });
+    measures.push({mode,report});
+    expect(report.filter(x=>x.ratio<4.5),JSON.stringify({mode,failures:report.filter(x=>x.ratio<4.5)})).toEqual([]);
+  }
+  fs.writeFileSync(testInfo.outputPath("release-theme-contrast.json"),JSON.stringify(measures,null,2)+"\n");
 });

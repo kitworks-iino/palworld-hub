@@ -134,7 +134,8 @@ jobs:
           name: palworld-release-previews-${{ github.sha }}-${{ github.run_attempt }}
           path: |
             test-results/**/release-*.png
-            test-results/**/release-pixel-metrics.json
+            test-results/**/release-pixel-*-metrics.json
+            test-results/**/release-theme-contrast.json
           if-no-files-found: ignore
           retention-days: 3
       - name: Upload diagnostics only after failure

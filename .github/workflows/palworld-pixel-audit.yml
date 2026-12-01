@@ -2,7 +2,7 @@ name: Palworld pixel layout audit
 on:
   workflow_dispatch:
   push:
-    branches: ["audit/pixel-20261201"]
+    branches: ["audit/pixel-20261201", "audit/theme-20261201"]
 permissions:
   contents: read
 jobs:
@@ -21,7 +21,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
-      - run: npx playwright test tests/browser.spec.js -g "pixel layout"
+      - run: npx playwright test tests/browser.spec.js -g "pixel layout|theme:"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
